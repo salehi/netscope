@@ -228,16 +228,19 @@ async def subnet(request: Request):
     })
 
 
-async def ip_lookup(request: Request):
-    ip   = request.path_params["ip"].split("/")[0]
+def _render_ip(request: Request, ip: str, crumb: str):
     data = lookup_ip(ip)
     if "text/html" in request.headers.get("accept", ""):
         return templates.TemplateResponse("ip.html", {
             "request": request,
-            "breadcrumbs": [("Home", "/"), ("IP Lookup", None)],
+            "breadcrumbs": [("Home", "/"), (crumb, None)],
             **flatten_for_html(ip, data),
         })
     return JSONResponse(data)
+
+
+async def ip_lookup(request: Request):
+    return _render_ip(request, request.path_params["ip"].split("/")[0], "IP Lookup")
 
 
 async def myip(request: Request):
@@ -245,7 +248,7 @@ async def myip(request: Request):
     ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else "")
     if not ip:
         raise HTTPException(status_code=400, detail="Could not determine client IP")
-    return RedirectResponse(url=f"/ip/{ip}", status_code=302)
+    return _render_ip(request, ip, "My IP")
 
 
 async def asn_view(request: Request):
