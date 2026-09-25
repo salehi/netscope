@@ -8,7 +8,7 @@ import maxminddb
 
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import JSONResponse, RedirectResponse
+from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from starlette.routing import Route, Mount
 from starlette.exceptions import HTTPException
 from starlette.staticfiles import StaticFiles
@@ -248,7 +248,12 @@ async def myip(request: Request):
     ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else "")
     if not ip:
         raise HTTPException(status_code=400, detail="Could not determine client IP")
-    return _render_ip(request, ip, "My IP")
+    accept = request.headers.get("accept", "")
+    if "application/json" in accept:
+        return JSONResponse(lookup_ip(ip))
+    if "text/html" in accept:
+        return _render_ip(request, ip, "My IP")
+    return PlainTextResponse(ip + "\n")
 
 
 async def asn_view(request: Request):
