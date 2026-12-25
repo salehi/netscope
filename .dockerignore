@@ -1,0 +1,9 @@
+# The image only needs the application code; the databases are mounted at run time.
+*
+!pyproject.toml
+!uv.lock
+!server.py
+!cli.py
+!domain/
+!html/
+**/__pycache__/

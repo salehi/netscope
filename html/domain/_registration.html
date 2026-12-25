@@ -1,0 +1,45 @@
+{% import "domain/_macros.html" as m %}
+{% if r.status != "ok" %}
+{{ m.problem("Registration", r) }}
+{% if r.status == "not_found" %}{{ m.summary("registrar", "Not registered") }}{% endif %}
+{% else %}
+{% if r.age_days is not none %}{{ m.summary("age", m.age(r.age_days)) }}{% endif %}
+{% if r.days_until_expiry is not none %}{{ m.summary("expiry", "Expired" if r.days_until_expiry < 0 else "in " ~ m.days(r.days_until_expiry)) }}{% endif %}
+{% if r.registrar %}{{ m.summary("registrar", r.registrar) }}{% endif %}
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">Registration</span>
+        <span class="card-count">{{ r.source }}</span>
+    </div>
+    {% if name.is_subdomain %}{{ m.row("Domain", name.zone) }}{% endif %}
+    {{ m.row("Registrar", r.registrar or "Not published") }}
+    {{ m.row("Registrar IANA ID", r.registrar_iana_id, true) }}
+    {% if r.registrar_url %}{{ m.row("Registrar website", m.link(r.registrar_url)) }}{% endif %}
+    {{ m.row("Abuse email", r.abuse_email) }}
+    {{ m.row("Abuse phone", r.abuse_phone) }}
+    <div class="row"><span class="row-label">Registered on</span><span class="row-value">
+        {% if r.created %}{{ r.created[:10] }} <span class="tag">{{ m.age(r.age_days) }} old</span>{% else %}Not published{% endif %}</span></div>
+    {% if r.updated %}{{ m.row("Last updated", r.updated[:10]) }}{% endif %}
+    <div class="row"><span class="row-label">Expires on</span><span class="row-value">
+        {% if r.expires %}{{ m.deadline(r.expires, r.days_until_expiry) }}{% else %}Not published{% endif %}</span></div>
+    {% if r.statuses %}
+    <div class="row"><span class="row-label">Status</span><span class="row-value">
+        {% for s in r.statuses %}<div title="{{ s.code }}">{{ s.text }}</div>{% endfor %}</span></div>
+    {% endif %}
+    {% if r.nameservers %}
+    <div class="row"><span class="row-label">Nameservers</span><span class="row-value mono">
+        {% for n in r.nameservers %}<div>{{ n }}</div>{% endfor %}</span></div>
+    {% endif %}
+    {% for key, label in [("name", "Registrant"), ("organization", "Organization"), ("email", "Registrant email"),
+                          ("city", "City"), ("state", "State"), ("country", "Country")] %}
+    {{ m.row(label, r.registrant.get(key)) }}
+    {% endfor %}
+    {% if not r.registrant %}{{ m.row("Registrant", "Not public") }}{% endif %}
+    {% if r.raw %}
+    <details class="raw">
+        <summary>Raw {{ r.source }} response</summary>
+        <pre>{{ r.raw }}</pre>
+    </details>
+    {% endif %}
+</div>
+{% endif %}

@@ -1,0 +1,64 @@
+{% import "domain/_macros.html" as m %}
+{% if r.status != "ok" %}
+{{ m.problem("IP addresses, DNS and email", r) }}
+{% else %}
+{% if r.ips %}
+{{ m.summary("ip", r.ips[0].ip) }}
+{% if r.ips[0].asn_org %}{{ m.summary("network", r.ips[0].asn_org) }}{% endif %}
+{% endif %}
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">IP Addresses</span>
+        {% if r.ips %}<span class="card-count">{{ r.ips | length }}</span>{% endif %}
+    </div>
+    {% for ip in r.ips %}
+    <div class="ip-entry">
+        <div><a class="asn-num" href="/ip/{{ ip.ip }}">{{ ip.ip }}</a>
+            {% if not ip.public %}{{ m.flag(false, "private address") }}{% endif %}</div>
+        <div class="ip-detail">
+            {% if ip.asn_number %}<a class="asn-num" href="/asn/{{ ip.asn_number }}">AS{{ ip.asn_number }}</a> {{ ip.asn_org }} · {{ ip.asn_prefix }}{% endif %}
+            {% if ip.country_name %} · {% if ip.city_name %}{{ ip.city_name }}, {% endif %}{{ ip.country_name }}{% endif %}
+        </div>
+        {% if ip.reverse_dns %}<div class="ip-detail mono">{{ ip.reverse_dns }}</div>{% endif %}
+    </div>
+    {% else %}
+    <div class="card-note"><p>{% if "A" in r.failed or "AAAA" in r.failed %}The address lookup failed.{% elif not r.host_exists %}{{ name.display }} does not exist in DNS.{% else %}{{ name.display }} has no IP address.{% endif %}</p></div>
+    {% endfor %}
+</div>
+
+<div class="card">
+    <div class="card-header"><span class="card-title">DNS</span></div>
+    {{ m.row("DNS provider", r.dns_provider) }}
+    <div class="row"><span class="row-label">DNSSEC</span><span class="row-value">
+        {% if r.dnssec is none %}Lookup failed{% elif r.dnssec %}{{ m.flag(true, "enabled") }}{% else %}Not enabled{% endif %}</span></div>
+    {% if r.failed %}{{ m.row("Failed lookups", r.failed | join(", ")) }}{% endif %}
+    {% if r.records %}
+    <div class="table-scroll">
+    <table class="results-table dns-table">
+        <thead><tr><th>Type</th><th>Value</th><th>TTL</th></tr></thead>
+        <tbody>
+            {% for rec in r.records %}
+            <tr><td>{{ rec.type }}</td><td class="dns-value">{{ rec.value }}</td><td>{{ rec.ttl }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% endif %}
+</div>
+
+{% set e = r.email %}
+<div class="card">
+    <div class="card-header"><span class="card-title">Email</span></div>
+    {{ m.row("Provider", e.provider) }}
+    <div class="row"><span class="row-label">Mail servers</span><span class="row-value">
+        {% if e.mx_failed %}Lookup failed{% elif e.refuses_mail %}This domain states that it does not accept mail
+        {% else %}{% for s in e.servers %}<div class="mono">{{ s.host }} <span class="tag">{{ s.priority }}</span></div>{% else %}None{% endfor %}{% endif %}</span></div>
+    <div class="row"><span class="row-label">SPF</span><span class="row-value">
+        {% if e.spf %}{{ e.spf.meaning }}{% if e.spf.multiple %} {{ m.flag(false, "more than one record, so receivers ignore them") }}{% endif %}<div class="record">{{ e.spf.record }}</div>
+        {% elif e.spf_failed %}Lookup failed{% else %}Not set{% endif %}</span></div>
+    <div class="row"><span class="row-label">DMARC</span><span class="row-value">
+        {% if e.dmarc %}{{ e.dmarc.meaning }}<div class="record">{{ e.dmarc.record }}</div>
+        {% elif e.dmarc_failed %}Lookup failed{% else %}Not set{% endif %}</span></div>
+    {{ m.row("MTA-STS", "Announced" if e.mta_sts else "Not set") }}
+</div>
+{% endif %}

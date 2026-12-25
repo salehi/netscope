@@ -1271,6 +1271,115 @@ select:focus {
     margin-bottom: 0.75rem;
 }
 
+/* ── Domain page ─────────────────────────────────────────────────────── */
+
+.header-domain {
+    font-family: var(--mono);
+    font-size: 1.6rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    margin: 1rem 0;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.summary-item {
+    background: var(--page);
+    padding: 0.75rem 1rem;
+    min-width: 0;
+}
+
+.summary-label {
+    font-size: 12px;
+    color: var(--label);
+}
+
+.summary-value {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-section] .row-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.loading {
+    color: var(--label);
+    animation: loading-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes loading-pulse {
+    50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loading { animation: none; }
+}
+
+.tag.tag-ok   { background: #dcfce7; color: #166534; }
+.tag.tag-warn { background: #fef3c7; color: #92400e; }
+
+.ip-entry {
+    padding: 0.65rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.ip-entry:last-child {
+    border-bottom: none;
+}
+
+.ip-detail, .record {
+    font-size: 12px;
+    color: var(--tag-text);
+    overflow-wrap: anywhere;
+}
+
+.record, .ip-detail.mono {
+    font-family: var(--mono);
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.dns-value {
+    font-family: var(--mono);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.raw {
+    padding: 0.65rem 1.25rem;
+}
+
+.raw summary, .row-value summary {
+    cursor: pointer;
+    color: var(--accent);
+}
+
+.raw pre {
+    margin-top: 0.5rem;
+    max-height: 24rem;
+    overflow: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+}
+
+@media (max-width: 500px) {
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
 /* ── 25. Responsive breakpoints ──────────────────────────────────────── */
 
 @media (max-width: 500px) {
@@ -1335,5 +1444,23 @@ select:focus {
 
     .input-bar {
         flex-direction: column;
+    }
+}
+
+/* The rule above hides column 2 of result tables; for DNS records that is the value. */
+@media (max-width: 500px) {
+    .dns-table th:nth-child(2),
+    .dns-table td:nth-child(2) {
+        display: table-cell;
+    }
+
+    .dns-table th,
+    .dns-table td {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    .header-domain {
+        font-size: 1.3rem;
     }
 }

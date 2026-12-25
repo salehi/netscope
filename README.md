@@ -1,10 +1,11 @@
 # netscope
 
-A self-hosted GeoIP lookup service for offline IP geolocation and network intelligence. Provides a web interface and REST API backed by MaxMind GeoLite2 databases.
+A self-hosted lookup service for IP addresses, networks and domains. Provides a web interface and REST API. IP and network lookups work offline from MaxMind GeoLite2 databases; domain lookups query the live internet.
 
 ## Features
 
 - **IP lookup** — country, city, coordinates, timezone, and ASN for any IPv4/IPv6 address
+- **Domain lookup** — registration and age, IP addresses, DNS, email setup, SSL certificate, website and basic SEO facts
 - **ASN lookup** — all network prefixes and countries for an Autonomous System
 - **Country lookup** — all AS networks registered in a given country
 - **Organization search** — find ASNs by company name
@@ -15,27 +16,27 @@ A self-hosted GeoIP lookup service for offline IP geolocation and network intell
 
 ## Requirements
 
-- Python 3.x
+- Docker, or Python 3.12+ with [uv](https://docs.astral.sh/uv/)
 - MaxMind GeoLite2 databases (free account required at maxmind.com):
   - `GeoLite2-ASN.mmdb`
   - `GeoLite2-City.mmdb`
   - `GeoLite2-Country.mmdb`
+- For domain lookups only: outbound DNS and TCP ports 43, 80 and 443
 
 ## Setup
-
-**Local:**
-
-```bash
-pip install -r requirements.txt
-# Place the three GeoLite2-*.mmdb files in the project root
-python server.py
-```
 
 **Docker Compose:**
 
 ```bash
 # Place the three GeoLite2-*.mmdb files in the project root
-docker-compose up -d
+docker-compose up -d --build
+```
+
+**Without Docker:**
+
+```bash
+# Place the three GeoLite2-*.mmdb files in the project root
+uv run server.py
 ```
 
 The server starts on port `8000`. Database loading and cache building takes a few seconds on first start.
@@ -47,7 +48,9 @@ All endpoints accept both HTML (`text/html`) and JSON (`application/json`) via t
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/ip/{ip}` | IP lookup (supports CIDR: `/ip/1.1.1.0/24`) |
-| `GET` | `/myip` | Redirect to caller's own IP lookup |
+| `GET` | `/domain/{name}` | Domain lookup (e.g. `/domain/example.com`) |
+| `GET` | `/api/domain/{name}/{section}` | One part of it: `registration`, `dns`, `ssl` or `web` |
+| `GET` | `/myip` | Your own IP: plain text, or JSON / HTML via `Accept` |
 | `GET` | `/asn/{asn}` | ASN lookup (e.g. `/asn/15169` or `/asn/AS15169`) |
 | `GET` | `/country/{iso}` | All networks in a country (e.g. `/country/US`) |
 | `GET` | `/country-search?q=` | Search countries by ISO code or name |
@@ -63,6 +66,7 @@ All endpoints accept both HTML (`text/html`) and JSON (`application/json`) via t
 
 ```bash
 curl http://localhost:8000/ip/8.8.8.8
+curl http://localhost:8000/domain/example.com
 curl http://localhost:8000/asn/15169
 curl http://localhost:8000/search?q=Cloudflare
 curl -X POST http://localhost:8000/bulk \
@@ -75,8 +79,15 @@ curl -X POST http://localhost:8000/bulk \
 A command-line lookup tool is included:
 
 ```bash
-python cli.py 8.8.8.8
+python cli.py -ip 8.8.8.8
 ```
+
+## Domain lookups
+
+- Data comes straight from IANA, the domain's registry and registrar, DNS, and the domain's own servers. No third-party services or API keys.
+- Results are never stored; each request is a fresh lookup and can take several seconds.
+- The server never connects to private or internal addresses.
+- There is no rate limiting. Add it in your reverse proxy if the service is public.
 
 ## License
 

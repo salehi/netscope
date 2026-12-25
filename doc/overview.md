@@ -11,6 +11,14 @@ utility scripts for offline database work.
 ```
 maxmind/
 ├── server.py                # Main web server (Starlette/ASGI)
+├── domain/                  # Live domain lookups (the only code that goes online)
+│   ├── names.py             # Input cleanup, registrable domain
+│   ├── net.py               # All outside connections, blocks internal addresses
+│   ├── registration.py      # RDAP and WHOIS
+│   ├── dns.py               # DNS records and email policies
+│   ├── tls.py               # SSL certificate
+│   └── web.py               # Website, technologies, SEO facts
+├── tests/                   # Offline tests
 ├── cli.py                   # CLI tool — single IP lookup → JSON
 ├── countries.py             # Utility: extract ISO codes → country_list.txt
 ├── extract.py               # Utility: dump per-country network ranges
@@ -32,8 +40,8 @@ maxmind/
 │   └── ...
 │
 ├── country_list.txt         # Generated: ISO_CODE,Country Name (one per line)
-├── requirements.txt         # Python dependencies (see setup)
-└── venv/                    # Python virtual environment
+├── pyproject.toml           # Python dependencies
+└── uv.lock                  # Exact dependency versions
 ```
 
 ---
@@ -43,6 +51,7 @@ maxmind/
 | Component | Purpose |
 |---|---|
 | `server.py` | HTTP server — IP and ASN lookups |
+| `domain/` | Domain lookup: registration, DNS, SSL, website |
 | `cli.py` | CLI one-shot IP lookup |
 | `countries.py` | Generates `country_list.txt` from Country DB |
 | `extract.py` | Exports per-country IP prefixes to `Countries/` |
@@ -52,6 +61,9 @@ maxmind/
 ---
 
 ## Data Sources
+
+Domain lookups query IANA, registries, DNS and the domain's own servers live.
+Nothing they return is stored.
 
 All geolocation data comes from MaxMind's **GeoLite2** free-tier databases.
 These are binary `.mmdb` files queried with the `maxminddb` Python library.

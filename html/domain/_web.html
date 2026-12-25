@@ -1,0 +1,53 @@
+{% import "domain/_macros.html" as m %}
+{% if r.status != "ok" %}
+{{ m.problem("Website and SEO", r) }}
+{% else %}
+<div class="card">
+    <div class="card-header"><span class="card-title">Website</span></div>
+    {{ m.row("Address", m.link(r.final_url)) }}
+    {{ m.row("Status", r.status_code) }}
+    {% if r.redirects %}
+    <div class="row"><span class="row-label">Redirected from</span><span class="row-value">
+        {% for h in r.redirects %}<div>{{ h.url }} <span class="tag">{{ h.status }}</span></div>{% endfor %}</span></div>
+    {% endif %}
+    {{ m.row("Response time", r.response_ms ~ " ms, measured from this server") }}
+    <div class="row"><span class="row-label">HTTPS</span><span class="row-value">
+        {% if not r.https_works %}{{ m.flag(false, "not available") }}
+        {% elif r.http_redirects_to_https is none %}Available, plain HTTP is closed
+        {% elif r.http_redirects_to_https %}{{ m.flag(true, "HTTP redirects to HTTPS") }}
+        {% else %}{{ m.flag(false, "HTTP does not redirect to HTTPS") }}{% endif %}</span></div>
+    {{ m.row("Server", r.server) }}
+    {{ m.row("Compression", r.compression or "None") }}
+    {% if r.technologies %}
+    <div class="row"><span class="row-label">Technologies</span><span class="row-value">
+        {% for t in r.technologies %}<span class="tag">{{ t }}</span> {% endfor %}</span></div>
+    {% endif %}
+    <div class="row"><span class="row-label">Security headers</span><span class="row-value">
+        {% for h in r.security_headers %}<div{% if h.value %} title="{{ h.value[:300] }}"{% endif %}>{{ h.label }} {% if h.value %}{{ m.flag(true, "present") }}{% else %}<span class="tag">absent</span>{% endif %}</div>{% endfor %}</span></div>
+    {{ m.row("security.txt", m.link(r.security_txt) if r.security_txt else ("Could not be checked" if r.security_txt_failed else "Not found")) }}
+</div>
+
+{% set s = r.seo %}
+<div class="card">
+    <div class="card-header"><span class="card-title">SEO Basics</span></div>
+    {% if s.is_html %}
+    {{ m.row("Title", s.title or "Not set") }}
+    {{ m.row("Description", s.description or "Not set") }}
+    {{ m.row("Canonical URL", m.link(s.canonical) if s.canonical else "Not set") }}
+    {{ m.row("Language", s.language or "Not set") }}
+    <div class="row"><span class="row-label">H1</span><span class="row-value">
+        {% for h in s.h1 %}<div>{{ h }}</div>{% else %}None in the page source{% endfor %}
+        {% if s.h1_count > s.h1 | length %}<div>and {{ s.h1_count - s.h1 | length }} more</div>{% endif %}</span></div>
+    {% else %}
+    <div class="card-note"><p>The home page is not an HTML page{% if r.content_type %} ({{ r.content_type }}){% endif %}.</p></div>
+    {% endif %}
+    {{ m.row("Indexing", "The page asks search engines not to index it" if s.noindex else "Not blocked by the page") }}
+    {{ m.row("Meta robots", s.meta_robots) }}
+    {{ m.row("X-Robots-Tag", s.x_robots_tag) }}
+    <div class="row"><span class="row-label">robots.txt</span><span class="row-value">
+        {% if s.robots_txt %}{{ m.link(s.robots_txt) }}{% if s.robots_blocks_all %}<div>Tells all crawlers to stay out of the whole site by default</div>{% endif %}{% elif s.robots_txt_failed %}Could not be checked{% else %}Not found{% endif %}</span></div>
+    <div class="row"><span class="row-label">Sitemap</span><span class="row-value">
+        {% if s.sitemap.found %}{{ m.link(s.sitemap.url) }}{% if s.sitemap.entries is not none %}<div>{{ "{:,}".format(s.sitemap.entries) }} {{ "sitemaps listed" if s.sitemap.is_index else "pages listed" }}</div>{% endif %}
+        {% elif s.sitemap.url %}Listed in robots.txt, but could not be read: {{ s.sitemap.url }}{% elif s.sitemap.failed %}Could not be checked{% else %}Not found{% endif %}</span></div>
+</div>
+{% endif %}

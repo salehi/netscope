@@ -1,0 +1,33 @@
+{% macro row(label, value, mono=false) %}
+{% if value is not none and value != "" %}
+<div class="row">
+    <span class="row-label">{{ label }}</span>
+    <span class="row-value{{ ' mono' if mono }}">{{ value }}</span>
+</div>
+{% endif %}
+{% endmacro %}
+
+{# Remote sites choose these URLs, so anything but http(s) stays plain text. #}
+{% macro link(url) %}
+{%- if url and (url.lower().startswith("http://") or url.lower().startswith("https://")) -%}
+<a class="asn-num" href="{{ url }}" target="_blank" rel="noopener noreferrer nofollow">{{ url }}</a>
+{%- else -%}{{ url }}{%- endif -%}
+{% endmacro %}
+
+{% macro flag(good, text) %}<span class="tag {{ 'tag-ok' if good else 'tag-warn' }}">{{ text }}</span>{% endmacro %}
+
+{% macro days(n) %}{{ "{:,}".format(n | abs) }} day{{ "" if n | abs == 1 else "s" }}{% endmacro %}
+
+{% macro deadline(iso, n) %}{{ iso[:10] }} {% if n < 0 %}{{ flag(false, "expired " ~ days(n) ~ " ago") }}{% elif n <= 30 %}{{ flag(false, days(n) ~ " left") }}{% else %}<span class="tag">{{ days(n) }} left</span>{% endif %}{% endmacro %}
+
+{% macro age(n) %}{% set y = n // 365.2425 %}{% if n < 60 %}{{ days(n) }}{% elif y < 1 %}{{ (n / 30.44) | int }} months{% else %}{{ y | int }} year{{ "" if y == 1 else "s" }}{% endif %}{% endmacro %}
+
+{% macro problem(title, r) %}
+<div class="card">
+    <div class="card-header"><span class="card-title">{{ title }}</span></div>
+    <div class="card-note"><p>{{ r.error }}</p></div>
+</div>
+{% endmacro %}
+
+{# Picked up by app.js and copied into the summary tiles. #}
+{% macro summary(key, text) %}<span hidden data-for="{{ key }}">{{ text }}</span>{% endmacro %}

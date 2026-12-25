@@ -6,6 +6,8 @@ from pathlib import Path
 from urllib.parse import quote_plus
 import maxminddb
 
+import domain
+
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse
@@ -560,6 +562,63 @@ async def multi_country_search(request: Request):
     })
 
 
+# --- Domain lookup (live; the only pages that need internet access) ---
+
+def _domain_name(request: Request) -> domain.Name:
+    try:
+        return domain.parse(request.path_params["name"])
+    except domain.InvalidName as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+async def _domain_section(section: str, name: domain.Name) -> dict:
+    result = await domain.collect(section, name)
+    for entry in result.get("ips", []):
+        info = flatten_for_html(entry["ip"], lookup_ip(entry["ip"]))
+        entry.update({k: None if info[k] in ("—", "") else info[k] for k in (
+            "asn_number", "asn_org", "asn_prefix", "country_name", "country_iso", "city_name")})
+    return result
+
+
+async def domain_view(request: Request):
+    wants_html = "text/html" in request.headers.get("accept", "")
+    try:
+        name = _domain_name(request)
+    except HTTPException as e:
+        if not wants_html:
+            raise
+        return templates.TemplateResponse("domain.html", {
+            "request": request,
+            "breadcrumbs": [("Home", "/"), ("Domain", None)],
+            "error": e.detail,
+            "query": domain.strip_url(request.path_params["name"]),
+        }, status_code=400)
+
+    if wants_html:
+        return templates.TemplateResponse("domain.html", {
+            "request": request,
+            "breadcrumbs": [("Home", "/"), (name.display, None)],
+            "name": name,
+        })
+    results = await asyncio.gather(*(_domain_section(s, name) for s in domain.SECTIONS))
+    return JSONResponse({
+        "domain": name.host,
+        "registrable_domain": name.zone,
+        **dict(zip(domain.SECTIONS, results)),
+    })
+
+
+async def api_domain_section(request: Request):
+    section = request.path_params["section"]
+    if section not in domain.SECTIONS:
+        raise HTTPException(status_code=404, detail=f"Unknown section: {section}")
+    name = _domain_name(request)
+    result = await _domain_section(section, name)
+    if request.query_params.get("view") == "card":   # used by the domain page itself
+        return templates.TemplateResponse(f"domain/_{section}.html", {"request": request, "name": name, "r": result})
+    return JSONResponse(result)
+
+
 async def http_exception(request: Request, exc: HTTPException):
     return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
 
@@ -581,6 +640,8 @@ app = Starlette(
         Route("/multi-country",          multi_country_search),
         Route("/asn/{asn}/country/{iso}", asn_country_view),
         Route("/cidr/{prefix:path}",     cidr_view),
+        Route("/domain/{name:path}",       domain_view),
+        Route("/api/domain/{name}/{section}", api_domain_section),
         Route("/bulk",                   bulk_lookup, methods=["POST"]),
         Route("/health",                 health),
         Route("/api/asn/{ip}",           api_asn),

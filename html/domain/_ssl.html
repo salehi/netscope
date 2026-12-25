@@ -1,0 +1,26 @@
+{% import "domain/_macros.html" as m %}
+{% if r.status != "ok" %}
+{{ m.problem("SSL Certificate", r) }}
+{% else %}
+{{ m.summary("ssl", "Expired" if r.days_left < 0 else "in " ~ m.days(r.days_left)) }}
+<div class="card">
+    <div class="card-header"><span class="card-title">SSL Certificate</span></div>
+    <div class="row"><span class="row-label">Trusted</span><span class="row-value">
+        {% if r.trusted %}{{ m.flag(true, "yes") }}{% else %}{{ m.flag(false, "no") }} {{ r.problem }}{% endif %}</span></div>
+    {{ m.row("Issuer", r.issuer) }}
+    {% if r.issuer_name != r.issuer %}{{ m.row("Issued by", r.issuer_name) }}{% endif %}
+    {{ m.row("Issued to", r.organization or r.subject) }}
+    {{ m.row("Issued on", r.issued_on[:10]) }}
+    <div class="row"><span class="row-label">Expires on</span><span class="row-value">{{ m.deadline(r.expires_on, r.days_left) }}</span></div>
+    {{ m.row("Valid for", m.days(r.lifetime_days)) }}
+    <div class="row"><span class="row-label">Covered names</span><span class="row-value mono">
+        {% for n in r.names[:10] %}<div>{{ n }}</div>{% else %}None listed{% endfor %}
+        {% if r.names | length > 10 %}<details><summary>{{ r.names | length - 10 }} more</summary>
+        {% for n in r.names[10:] %}<div>{{ n }}</div>{% endfor %}</details>{% endif %}</span></div>
+    {{ m.row("Key", r.key) }}
+    {{ m.row("Signature", r.signature) }}
+    {{ m.row("Connection", r.tls_version ~ (" · " ~ r.cipher if r.cipher else "")) }}
+    {{ m.row("Serial number", r.serial, true) }}
+    {{ m.row("SHA-256 fingerprint", r.sha256, true) }}
+</div>
+{% endif %}

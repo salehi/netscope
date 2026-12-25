@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}{% if name %}{{ name.display }} — {% endif %}Domain Lookup — Netscope{% endblock %}
+
+{% block content %}
+<div class="page page--default">
+
+    <div class="header">
+        <div class="header-label">Domain</div>
+        {% if name %}
+        <div class="header-domain">{{ name.display }}</div>
+        <div class="header-meta">
+            {% if name.display != name.host %}<span class="mono">{{ name.host }}</span>{% endif %}
+            {% if name.is_subdomain %}<span>Subdomain of <a class="asn-num" href="/domain/{{ name.zone }}">{{ name.zone }}</a></span>{% endif %}
+        </div>
+        {% else %}
+        <div class="header-title">Domain Lookup</div>
+        {% endif %}
+    </div>
+
+    {% if error %}<div class="error-msg" role="alert">{{ error }}</div>{% endif %}
+
+    <form class="search-bar" onsubmit="goDomain(event)">
+        <input type="text" id="domain-input" value="{{ query or '' }}" aria-label="Domain name"
+               placeholder="{{ 'Look up another domain' if name else 'example.com' }}" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="submit">Go</button>
+    </form>
+
+    {% if name %}
+    <div class="summary-grid" aria-label="Summary">
+        {% for key, label in [("age", "Domain age"), ("expiry", "Domain expires"), ("ssl", "SSL expires"),
+                              ("ip", "Main IP"), ("network", "Hosted by"), ("registrar", "Registrar")] %}
+        <div class="summary-item">
+            <div class="summary-label">{{ label }}</div>
+            <div class="summary-value" data-summary="{{ key }}">…</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% for section, title, fills in [
+        ("registration", "Registration", "age expiry registrar"),
+        ("dns", "IP addresses, DNS and email", "ip network"),
+        ("ssl", "SSL certificate", "ssl"),
+        ("web", "Website and SEO", "")] %}
+    <div data-section="{{ section }}" data-title="{{ title }}" data-fills="{{ fills }}"
+         data-url="/api/domain/{{ name.host }}/{{ section }}?view=card" aria-live="polite" aria-busy="true">
+        <div class="card">
+            <div class="card-header"><span class="card-title">{{ title }}</span></div>
+            <div class="card-note loading">Looking up…</div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <noscript><p class="no-results">This page needs JavaScript. The same data is available as JSON from the links below.</p></noscript>
+
+    <div class="api-footer">
+        <div class="api-footer-label">API Endpoints</div>
+        <div class="api-links">
+            {% for section in ["registration", "dns", "ssl", "web"] %}
+            <a href="/api/domain/{{ name.host }}/{{ section }}">/api/domain/{{ name.host }}/{{ section }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

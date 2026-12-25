@@ -58,6 +58,50 @@ Full geolocation lookup for an IP address.
 
 ---
 
+## Domain Lookup
+
+These are the only endpoints that need internet access (DNS, and TCP ports 43,
+80 and 443). Results are never stored. They work while the caches warm up.
+
+### `GET /domain/{name}`
+
+Accepts a domain, subdomain or pasted URL. Registration, nameservers and email
+describe the registrable domain (`example.co.uk`); addresses, SSL and website
+describe the exact name given (`blog.example.co.uk`).
+
+- `Accept: text/html` → renders `html/domain.html`, which loads each section separately
+- Anything else → JSON with all four sections
+
+```json
+{
+  "domain": "www.example.com",
+  "registrable_domain": "example.com",
+  "registration": {"status": "ok", "registrar": "…", "created": "…", "expires": "…", "age_days": 11456},
+  "dns": {"status": "ok", "ips": [], "records": [], "dnssec": true, "email": {}},
+  "ssl": {"status": "ok", "trusted": true, "problem": null, "issuer": "…", "issued_on": "…", "expires_on": "…", "days_left": 60},
+  "web": {"status": "ok", "final_url": "…", "status_code": 200, "technologies": [], "seo": {}}
+}
+```
+
+### `GET /api/domain/{name}/{section}`
+
+One section: `registration`, `dns`, `ssl` or `web`. Always JSON, except with
+`?view=card`, which returns the HTML card used by the domain page.
+
+Every section has a `status`. If it is not `ok`, `error` holds the reason:
+
+| Status | Meaning |
+|---|---|
+| `ok` | Lookup worked. Fields the source does not publish are `null` |
+| `not_found` | The domain is not registered or not in DNS |
+| `unavailable` | The registry, nameserver or website could not be reached |
+
+A failed section does not change the HTTP status, which stays 200.
+
+**Errors:** 400 if the name is not a valid public domain, 404 for an unknown section.
+
+---
+
 ## ASN Reverse Lookup
 
 ### `GET /asn/{asn}`
@@ -148,6 +192,8 @@ Same as `GET /asn/{asn}` but always returns JSON. Accepts `15169` or `AS15169`.
 | Method | Path | HTML | Description |
 |---|---|---|---|
 | GET | `/ip/{ip}` | yes | Full IP geolocation |
+| GET | `/domain/{name}` | yes | Everything about a domain |
+| GET | `/api/domain/{name}/{section}` | no | One section of a domain lookup |
 | GET | `/asn/{asn}` | yes | All prefixes for an ASN |
 | GET | `/api/asn/{ip}` | no | ASN data for an IP |
 | GET | `/api/city/{ip}` | no | City data for an IP |

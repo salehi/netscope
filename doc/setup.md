@@ -2,16 +2,19 @@
 
 ## Requirements
 
-- Python 3.10+
+- Docker, or Python 3.12+ with [uv](https://docs.astral.sh/uv/)
 - MaxMind GeoLite2 `.mmdb` database files (see below)
 
-## Install Dependencies
+## Dependencies
+
+Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. The
+Dockerfile installs them with uv, so nothing is needed on the host. After
+changing `pyproject.toml`, refresh the lock file inside Docker:
 
 ```bash
-cd /path/to/maxmind
-python -m venv venv
-source venv/bin/activate
-pip install maxminddb starlette uvicorn
+docker build --target base -t netscope:base .
+docker run --rm --user "$(id -u):$(id -g)" -e UV_CACHE_DIR=/tmp/uv \
+  -v "$PWD":/app netscope:base uv lock
 ```
 
 ## Obtaining the Databases
@@ -33,16 +36,21 @@ keep data current.
 ## Running the Server
 
 ```bash
-source venv/bin/activate
-python server.py
+docker-compose up -d --build
 ```
 
 The server listens on `0.0.0.0:8000`.
 
-Alternatively, run with uvicorn directly:
+Without Docker: `uv run server.py`.
+
+## Running the Tests
+
+The tests need no network:
 
 ```bash
-uvicorn server:app --host 0.0.0.0 --port 8000
+docker build -t netscope .
+docker run --rm --network none -v "$PWD/tests":/app/tests:ro netscope \
+  python -m unittest discover tests
 ```
 
 ## Verifying It Works
